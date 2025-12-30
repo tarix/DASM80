@@ -3,10 +3,12 @@
 #include <assert.h>
 #include <stdio.h>
 #include <string.h>
+#ifdef _WIN32
 #include <dos.h>
+#endif
 #include <stdlib.h>
 #include <fcntl.h>
-#include <sys\stat.h>
+#include <sys/stat.h>
 
 #include "disasZ80.h"
 
@@ -20,6 +22,11 @@
 #else
 #	define trace(trace)
 #	define tgetch()
+#endif
+
+#ifndef _WIN32
+// Unix compatibility macros for Microsoft's "secure" string functions
+#define strncat_s(dest, destsize, src, count) strncat(dest, src, count)
 #endif
 
 // Z-80 DISASSEMBLER //////////////////////////////////////////////////////////

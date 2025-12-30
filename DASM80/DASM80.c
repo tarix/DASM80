@@ -47,7 +47,13 @@ char version[] = "** Z-80(tm) DISASSEMBLER V1.41beta1 - (c) 2015-25 GmEsoft, All
 
 #define _CRT_SECURE_NO_WARNINGS 1
 #include <stdio.h>
+#ifdef _WIN32
 #include <conio.h>
+#else
+#include <termios.h>
+#include <unistd.h>
+#include <strings.h>
+#endif
 #include <stdlib.h>
 #include <string.h>
 #include <ctype.h>
@@ -66,6 +72,30 @@ static char		cmtdLblsOnSepLine = 0;
 
 int isatty( int ); // from unistd.h
 
+#ifndef _WIN32
+// Unix compatibility shims for Windows-specific functions
+#define _fileno fileno
+
+static int _getch(void) {
+	struct termios oldt, newt;
+	int ch;
+	tcgetattr(STDIN_FILENO, &oldt);
+	newt = oldt;
+	newt.c_lflag &= ~(ICANON | ECHO);
+	tcsetattr(STDIN_FILENO, TCSANOW, &newt);
+	ch = getchar();
+	tcsetattr(STDIN_FILENO, TCSANOW, &oldt);
+	return ch;
+}
+
+#define _stricmp strcasecmp
+
+// Compatibility macros for Microsoft's "secure" string functions
+#define strcpy_s(dest, size, src) do { strncpy(dest, src, size-1); dest[size-1] = '\0'; } while(0)
+#define strncpy_s(dest, destsize, src, count) do { size_t _n = (count < destsize) ? count : destsize-1; strncpy(dest, src, _n); dest[_n] = '\0'; } while(0)
+#define strncat_s(dest, destsize, src, count) strncat(dest, src, count)
+#endif
+
 static void errprintf( char* msg, ... )
 {
 	va_list argptr;
@@ -75,7 +105,7 @@ static void errprintf( char* msg, ... )
 }
 
 
-static void pause()
+static void wait_for_key()
 {
 	fputc( '\n', stderr );
 	if ( isatty( _fileno( stdout ) ) )
@@ -138,7 +168,7 @@ static void errexit( int ex )
 {
 	if ( ex )
 		usage();
-	pause();
+	wait_for_key();
 	exit( ex );
 }
 
@@ -2131,7 +2161,7 @@ int main(int argc, char* argv[])
 	}
 	else
 	{
-		pause();
+		wait_for_key();
 	}
 	exit( 0 );
 }
